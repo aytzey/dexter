@@ -36,7 +36,7 @@ Dexter takes complex financial questions and turns them into clear, step-by-step
 ## ✅ Prerequisites
 
 - [Bun](https://bun.com) runtime (v1.0 or higher)
-- OpenAI API key (get [here](https://platform.openai.com/api-keys))
+- Codex CLI OAuth login (`~/.codex/auth.json`) or an OpenAI API key for the OpenAI provider
 - Financial Datasets API key (get [here](https://financialdatasets.ai))
 - Exa API key (get [here](https://exa.ai)) - optional, for web search
 
@@ -78,6 +78,24 @@ bun install
 cp env.example .env
 
 # Edit .env and add your API keys (if using cloud providers)
+# Dexter defaults to Codex OAuth and will read ~/.codex/auth.json when available.
+# Codex OAuth models in /model:
+# - gpt-5.4
+# - gpt-5.4-mini
+# - gpt-5.3-codex
+# - gpt-5.3-codex-spark
+# - gpt-5.2
+# Codex reasoning effort values:
+# - none
+# - low
+# - medium
+# - high
+# - xhigh
+# minimal is accepted as an alias for none.
+# gpt-5.3-codex-spark supports low, medium, high, xhigh.
+# OPENAI_CODEX_REASONING_EFFORT=medium
+# OPENAI_CODEX_ACCESS_TOKEN=your-codex-oauth-access-token (optional override)
+# OPENAI_CODEX_ACCOUNT_ID=your-chatgpt-account-id (optional override)
 # OPENAI_API_KEY=your-openai-api-key
 # ANTHROPIC_API_KEY=your-anthropic-api-key (optional)
 # GOOGLE_API_KEY=your-google-api-key (optional)

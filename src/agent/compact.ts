@@ -168,6 +168,8 @@ Continue working toward answering the query without asking the user any further 
 export interface CompactContextParams {
   /** Main model name (used to resolve provider and fast model). */
   model: string;
+  /** Reasoning effort for Codex OAuth models. */
+  reasoningEffort?: string;
   /** System prompt for the compaction call. */
   systemPrompt: string;
   /** Original user query. */
@@ -204,6 +206,7 @@ export async function compactContext(params: CompactContextParams): Promise<Comp
   // Call LLM with no tools bound — callLlm returns string in this case
   const result = await callLlm(prompt, {
     model: fastModel,
+    reasoningEffort: params.reasoningEffort,
     systemPrompt,
     signal,
   });

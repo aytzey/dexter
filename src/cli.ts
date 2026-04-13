@@ -25,6 +25,7 @@ import {
   createApiKeyConfirmSelector,
   createModelSelector,
   createProviderSelector,
+  createReasoningEffortSelector,
 } from './components/index.js';
 import { editorTheme, theme } from './theme.js';
 import { matchCommands, type SlashCommand } from './commands/index.js';
@@ -185,6 +186,7 @@ export async function runCli() {
     agentRunner?.updateAgentConfig({
       model: modelSelection.model,
       modelProvider: modelSelection.provider,
+      reasoningEffort: modelSelection.reasoningEffort,
     });
     renderSelectionOverlay();
     tui.requestRender();
@@ -197,7 +199,12 @@ export async function runCli() {
   const finalizedToolIds = new Set<string>();
 
   agentRunner = new AgentRunnerController(
-    { model: modelSelection.model, modelProvider: modelSelection.provider, maxIterations: 10 },
+    {
+      model: modelSelection.model,
+      modelProvider: modelSelection.provider,
+      reasoningEffort: modelSelection.reasoningEffort,
+      maxIterations: 10,
+    },
     modelSelection.inMemoryChatHistory,
     () => {
       // Incremental history update — only render new events
@@ -534,6 +541,22 @@ export async function runCli() {
       showScreenView(
         `Select model for ${getProviderDisplayName(state.pendingProvider)}`,
         '',
+        selector,
+        'Enter to confirm · esc to go back',
+        selector,
+      );
+      return;
+    }
+
+    if (state.appState === 'reasoning_select' && state.pendingProvider) {
+      const selector = createReasoningEffortSelector(
+        state.pendingReasoningEfforts,
+        modelSelection.reasoningEffort,
+        (effortId) => modelSelection.handleReasoningEffortSelect(effortId),
+      );
+      showScreenView(
+        'Select Codex reasoning effort',
+        'Applies to Codex OAuth requests.',
         selector,
         'Enter to confirm · esc to go back',
         selector,

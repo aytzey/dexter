@@ -12,11 +12,13 @@ describe('AgentRunnerController', () => {
     controller.updateAgentConfig({
       model: 'ollama:llama3.1',
       modelProvider: 'ollama',
+      reasoningEffort: 'high',
     });
 
     expect(controller.currentConfig).toMatchObject({
       model: 'ollama:llama3.1',
       modelProvider: 'ollama',
+      reasoningEffort: 'high',
       maxIterations: 10,
     });
   });

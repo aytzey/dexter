@@ -41,6 +41,7 @@ const HeartbeatConfigSchema = z
       .optional(),
     model: z.string().optional(),
     modelProvider: z.string().optional(),
+    reasoningEffort: z.string().optional(),
     maxIterations: z.number().optional().default(6),
   })
   .optional();
@@ -100,6 +101,7 @@ export type GatewayConfig = {
       activeHours?: { start: string; end: string; timezone?: string; daysOfWeek?: number[] };
       model?: string;
       modelProvider?: string;
+      reasoningEffort?: string;
       maxIterations: number;
     };
   };
@@ -161,6 +163,7 @@ export function loadGatewayConfig(overridePath?: string): GatewayConfig {
             activeHours: parsed.gateway.heartbeat.activeHours,
             model: parsed.gateway.heartbeat.model,
             modelProvider: parsed.gateway.heartbeat.modelProvider,
+            reasoningEffort: parsed.gateway.heartbeat.reasoningEffort,
             maxIterations: parsed.gateway.heartbeat.maxIterations ?? 6,
           }
         : undefined,
@@ -218,4 +221,3 @@ export function resolveWhatsAppAccount(
     sendReadReceipts: account.sendReadReceipts ?? true,
   };
 }
-

@@ -20,6 +20,13 @@ export interface ProviderDef {
 
 export const PROVIDERS: ProviderDef[] = [
   {
+    id: 'openai-codex',
+    displayName: 'Codex OAuth',
+    modelPrefix: 'openai-codex:',
+    fastModel: 'openai-codex:gpt-5.4-mini',
+    contextWindow: 192_000,
+  },
+  {
     id: 'openai',
     displayName: 'OpenAI',
     modelPrefix: '',
@@ -84,12 +91,17 @@ export const PROVIDERS: ProviderDef[] = [
 ];
 
 const defaultProvider = PROVIDERS.find((p) => p.id === 'openai')!;
+const legacyCodexModelIds = new Set(['gpt-5.3-codex', 'gpt-5.3-codex-spark']);
 
 /**
  * Resolve the provider for a given model name based on its prefix.
  * Falls back to OpenAI when no prefix matches.
  */
 export function resolveProvider(modelName: string): ProviderDef {
+  if (legacyCodexModelIds.has(modelName)) {
+    return PROVIDERS.find((p) => p.id === 'openai-codex')!;
+  }
+
   return (
     PROVIDERS.find((p) => p.modelPrefix && modelName.startsWith(p.modelPrefix)) ??
     defaultProvider

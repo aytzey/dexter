@@ -1,5 +1,6 @@
 import type { GroupContext } from './prompts.js';
 import type { MessageQueue } from '../utils/message-queue.js';
+import type { ReasoningEffortId } from '../utils/model.js';
 
 // ============================================================================
 // Channel Profiles
@@ -42,6 +43,8 @@ export interface AgentConfig {
   model?: string;
   /** Model provider (e.g., 'openai', 'anthropic', 'google', 'ollama') */
   modelProvider?: string;
+  /** Reasoning effort for Codex OAuth models. */
+  reasoningEffort?: ReasoningEffortId | string;
   /** Maximum agent loop iterations (default: 10) */
   maxIterations?: number;
   /** AbortSignal for cancelling agent execution */

@@ -76,6 +76,10 @@ const cronToolSchema = z.object({
   message: z.string().optional().describe('Agent prompt for the job (required for add)'),
   model: z.string().optional().describe('Optional model override for job execution'),
   modelProvider: z.string().optional().describe('Optional model provider override'),
+  reasoningEffort: z
+    .enum(['none', 'low', 'medium', 'high', 'xhigh', 'minimal'])
+    .optional()
+    .describe('Optional Codex OAuth reasoning effort override. minimal is accepted as an alias for none.'),
   fulfillment: z
     .enum(['keep', 'once', 'ask'])
     .optional()
@@ -123,6 +127,7 @@ export const cronTool = new DynamicStructuredTool({
             message: input.message,
             model: input.model,
             modelProvider: input.modelProvider,
+            reasoningEffort: input.reasoningEffort,
           },
           fulfillment: input.fulfillment ?? 'keep',
           state: {
@@ -156,6 +161,7 @@ export const cronTool = new DynamicStructuredTool({
         if (input.message !== undefined) job.payload.message = input.message;
         if (input.model !== undefined) job.payload.model = input.model;
         if (input.modelProvider !== undefined) job.payload.modelProvider = input.modelProvider;
+        if (input.reasoningEffort !== undefined) job.payload.reasoningEffort = input.reasoningEffort;
         if (input.fulfillment !== undefined) job.fulfillment = input.fulfillment;
         if (input.enabled !== undefined) {
           job.enabled = input.enabled;

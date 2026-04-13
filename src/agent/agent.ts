@@ -1,6 +1,6 @@
 import { AIMessage, AIMessageChunk, SystemMessage, HumanMessage, ToolMessage, type BaseMessage } from '@langchain/core/messages';
 import { StructuredToolInterface } from '@langchain/core/tools';
-import { callLlmWithMessages, streamLlmWithMessages } from '../model/llm.js';
+import { DEFAULT_MODEL, callLlmWithMessages, streamLlmWithMessages } from '../model/llm.js';
 import { getTools, getToolConcurrencyMap } from '../tools/registry.js';
 import { buildSystemPrompt, loadSoulDocument, loadRulesDocument } from './prompts.js';
 import { extractTextContent, hasToolCalls } from '../utils/ai-message.js';
@@ -19,8 +19,6 @@ import { MemoryManager } from '../memory/index.js';
 import { runMemoryFlush, shouldRunMemoryFlush } from '../memory/flush.js';
 import { resolveProvider } from '../providers.js';
 
-
-const DEFAULT_MODEL = 'gpt-5.4';
 const DEFAULT_MAX_ITERATIONS = 10;
 const MAX_OVERFLOW_RETRIES = 2;
 const OVERFLOW_KEEP_ROUNDS = 3;
@@ -36,6 +34,7 @@ const OVERFLOW_KEEP_ROUNDS = 3;
  */
 export class Agent {
   private readonly model: string;
+  private readonly reasoningEffort?: string;
   private readonly maxIterations: number;
   private readonly tools: StructuredToolInterface[];
   private readonly toolMap: Map<string, StructuredToolInterface>;
@@ -53,6 +52,7 @@ export class Agent {
     concurrencyMap: Map<string, boolean>,
   ) {
     this.model = config.model ?? DEFAULT_MODEL;
+    this.reasoningEffort = config.reasoningEffort;
     this.maxIterations = config.maxIterations ?? DEFAULT_MAX_ITERATIONS;
     this.tools = tools;
     this.toolMap = new Map(tools.map(t => [t.name, t]));
@@ -294,6 +294,7 @@ export class Agent {
     for await (const chunk of streamLlmWithMessages(messages, {
       model: this.model,
       tools: this.tools,
+      reasoningEffort: this.reasoningEffort,
       signal: this.signal,
     })) {
       accumulated = accumulated ? accumulated.concat(chunk) : chunk;
@@ -331,6 +332,7 @@ export class Agent {
     const result = await callLlmWithMessages(messages, {
       model: this.model,
       tools: this.tools,
+      reasoningEffort: this.reasoningEffort,
       signal: this.signal,
     });
     return { response: result.response as AIMessage, usage: result.usage };
@@ -545,6 +547,7 @@ export class Agent {
       yield { type: 'memory_flush', phase: 'start' };
       const flushResult = await runMemoryFlush({
         model: this.model,
+        reasoningEffort: this.reasoningEffort,
         systemPrompt: this.systemPrompt,
         query,
         toolResults: fullToolResults,
@@ -568,6 +571,7 @@ export class Agent {
       try {
         const result = await compactContext({
           model: this.model,
+          reasoningEffort: this.reasoningEffort,
           systemPrompt: this.systemPrompt,
           query,
           toolResults: fullToolResults,

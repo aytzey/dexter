@@ -1,5 +1,5 @@
 import { Container, Input, SelectList, Text, type SelectItem, getEditorKeybindings } from '@mariozechner/pi-tui';
-import { PROVIDERS, type Model } from '../utils/model.js';
+import { PROVIDERS, type Model, type ReasoningEffort } from '../utils/model.js';
 import type { ApprovalDecision } from '../agent/types.js';
 import { selectListTheme, theme } from '../theme.js';
 
@@ -68,6 +68,21 @@ export function createModelSelector(
     label: `${index + 1}. ${model.displayName}${currentModel === model.id ? ' ✓' : ''}`,
   }));
   const list = new VimSelectList(items, 10, selectListTheme);
+  list.onSelect = (item) => onSelect(item.value);
+  list.onCancel = () => onSelect(null);
+  return list;
+}
+
+export function createReasoningEffortSelector(
+  efforts: ReasoningEffort[],
+  currentEffort: string | undefined,
+  onSelect: (effortId: string | null) => void,
+) {
+  const items: SelectItem[] = efforts.map((effort, index) => ({
+    value: effort.id,
+    label: `${index + 1}. ${effort.displayName}${currentEffort === effort.id ? ' ✓' : ''}`,
+  }));
+  const list = new VimSelectList(items, 7, selectListTheme);
   list.onSelect = (item) => onSelect(item.value);
   list.onCancel = () => onSelect(null);
   return list;

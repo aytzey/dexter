@@ -35,6 +35,7 @@ export async function ensureHeartbeatCronJob(configPath?: string): Promise<void>
     existing.payload.message = query;
     existing.payload.model = hb.model;
     existing.payload.modelProvider = hb.modelProvider;
+    existing.payload.reasoningEffort = hb.reasoningEffort;
     existing.activeHours = hb.activeHours
       ? {
           start: hb.activeHours.start ?? '09:30',
@@ -70,6 +71,7 @@ export async function ensureHeartbeatCronJob(configPath?: string): Promise<void>
       message: query,
       model: hb.model,
       modelProvider: hb.modelProvider,
+      reasoningEffort: hb.reasoningEffort,
     },
     fulfillment: 'keep',
     activeHours: hb.activeHours

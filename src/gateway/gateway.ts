@@ -25,6 +25,8 @@ import type { GroupContext } from '../agent/prompts.js';
 import { appendFileSync } from 'node:fs';
 import { dexterPath } from '../utils/paths.js';
 import { getSetting } from '../utils/config.js';
+import { DEFAULT_MODEL, DEFAULT_PROVIDER } from '../model/llm.js';
+import { DEFAULT_REASONING_EFFORT } from '../utils/model.js';
 
 const LOG_PATH = dexterPath('gateway-debug.log');
 function debugLog(msg: string) {
@@ -157,8 +159,9 @@ async function handleInbound(cfg: GatewayConfig, inbound: WhatsAppInboundMessage
     }
 
     console.log(`Processing message with agent...`);
-    const model = getSetting('modelId', 'gpt-5.4') as string;
-    const modelProvider = getSetting('provider', 'openai') as string;
+    const model = getSetting('modelId', DEFAULT_MODEL) as string;
+    const modelProvider = getSetting('provider', DEFAULT_PROVIDER) as string;
+    const reasoningEffort = getSetting('reasoningEffort', DEFAULT_REASONING_EFFORT) as string;
 
     // If agent is already running for this session, enqueue for mid-run injection
     if (isSessionRunning(route.sessionKey)) {
@@ -174,6 +177,7 @@ async function handleInbound(cfg: GatewayConfig, inbound: WhatsAppInboundMessage
       query,
       model,
       modelProvider,
+      reasoningEffort,
       channel: 'whatsapp',
       groupContext,
     });
@@ -238,4 +242,3 @@ export async function startGateway(params: { configPath?: string } = {}): Promis
     snapshot: () => manager.getSnapshot(),
   };
 }
-

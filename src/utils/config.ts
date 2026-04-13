@@ -1,11 +1,15 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { dirname } from 'path';
 import { dexterPath } from './paths.js';
+import { OPENAI_CODEX_MODEL_PREFIX } from './model.js';
 
 const SETTINGS_FILE = dexterPath('settings.json');
 
 // Map legacy model IDs to provider IDs for migration
 const MODEL_TO_PROVIDER_MAP: Record<string, string> = {
+  'gpt-5.3-codex': 'openai-codex',
+  'gpt-5.3-codex-spark': 'openai-codex',
+  'gpt-5.4-mini': 'openai-codex',
   'gpt-5.4': 'openai',
   'gpt-5.2': 'openai',
   'claude-sonnet-4-5': 'anthropic',
@@ -14,12 +18,11 @@ const MODEL_TO_PROVIDER_MAP: Record<string, string> = {
 
 // Deprecated model IDs to upgrade on load
 const DEPRECATED_MODEL_UPGRADES: Record<string, string> = {
-  'gpt-5.2': 'gpt-5.4',
 };
 
 interface Config {
   provider?: string;
-  modelId?: string;  // Selected model ID (e.g., "gpt-5.4", "ollama:llama3.1")
+  modelId?: string;  // Selected model ID (e.g., "openai-codex:gpt-5.4", "ollama:llama3.1")
   model?: string;    // Legacy key, kept for migration
   memory?: {
     enabled?: boolean;
@@ -28,6 +31,49 @@ interface Config {
     maxSessionContextTokens?: number;
   };
   [key: string]: unknown;
+}
+
+const CODEX_RAW_MODEL_IDS = new Set([
+  'gpt-5.4',
+  'gpt-5.4-mini',
+  'gpt-5.3-codex',
+  'gpt-5.3-codex-spark',
+  'gpt-5.2',
+]);
+
+function withCodexPrefix(modelId: string): string {
+  return modelId.startsWith(OPENAI_CODEX_MODEL_PREFIX)
+    ? modelId
+    : `${OPENAI_CODEX_MODEL_PREFIX}${modelId}`;
+}
+
+function normalizeConfig(config: Config): boolean {
+  let changed = false;
+
+  if (config.model && !config.modelId) {
+    config.modelId = config.model;
+    changed = true;
+  }
+
+  if (config.modelId?.startsWith(OPENAI_CODEX_MODEL_PREFIX) && config.provider !== 'openai-codex') {
+    config.provider = 'openai-codex';
+    changed = true;
+  }
+
+  if (config.provider === 'openai-codex' && config.modelId && !config.modelId.startsWith(OPENAI_CODEX_MODEL_PREFIX)) {
+    config.modelId = withCodexPrefix(config.modelId);
+    changed = true;
+  }
+
+  if (!config.provider && config.modelId && CODEX_RAW_MODEL_IDS.has(config.modelId)) {
+    config.provider = MODEL_TO_PROVIDER_MAP[config.modelId] ?? 'openai-codex';
+    if (config.provider === 'openai-codex') {
+      config.modelId = withCodexPrefix(config.modelId);
+    }
+    changed = true;
+  }
+
+  return changed;
 }
 
 export function loadConfig(): Config {
@@ -42,6 +88,10 @@ export function loadConfig(): Config {
     // Upgrade deprecated model IDs (e.g. gpt-5.2 -> gpt-5.4)
     if (config.modelId && DEPRECATED_MODEL_UPGRADES[config.modelId]) {
       config.modelId = DEPRECATED_MODEL_UPGRADES[config.modelId];
+      saveConfig(config);
+    }
+
+    if (normalizeConfig(config)) {
       saveConfig(config);
     }
 
@@ -79,6 +129,9 @@ function migrateModelToProvider(config: Config): Config {
     const providerId = MODEL_TO_PROVIDER_MAP[config.model];
     if (providerId) {
       config.provider = providerId;
+      if (providerId === 'openai-codex') {
+        config.modelId = withCodexPrefix(config.model);
+      }
       delete config.model;
       // Save the migrated config
       saveConfig(config);

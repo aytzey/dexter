@@ -61,6 +61,7 @@ export type AgentRunRequest = {
   query: string;
   model: string;
   modelProvider: string;
+  reasoningEffort?: string;
   maxIterations?: number;
   signal?: AbortSignal;
   onEvent?: (event: AgentEvent) => void | Promise<void>;
@@ -85,6 +86,7 @@ export async function runAgentForMessage(req: AgentRunRequest): Promise<string> 
     const agent = await Agent.create({
       model: req.model,
       modelProvider: req.modelProvider,
+      reasoningEffort: req.reasoningEffort,
       maxIterations: req.maxIterations ?? 10,
       signal: req.signal,
       channel: req.channel,
@@ -109,6 +111,7 @@ export async function runAgentForMessage(req: AgentRunRequest): Promise<string> 
       const followUp = await Agent.create({
         model: req.model,
         modelProvider: req.modelProvider,
+        reasoningEffort: req.reasoningEffort,
         maxIterations: req.maxIterations ?? 10,
         signal: req.signal,
         channel: req.channel,

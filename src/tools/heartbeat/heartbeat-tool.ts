@@ -55,6 +55,7 @@ function ensureHeartbeatEnabled(): void {
     activeHours: cfg.gateway.heartbeat?.activeHours,
     model: cfg.gateway.heartbeat?.model,
     modelProvider: cfg.gateway.heartbeat?.modelProvider,
+    reasoningEffort: cfg.gateway.heartbeat?.reasoningEffort,
     maxIterations: cfg.gateway.heartbeat?.maxIterations ?? 6,
   };
   saveGatewayConfig(cfg);

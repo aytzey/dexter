@@ -69,7 +69,7 @@ export class AgentRunnerController {
     return this.agentConfig;
   }
 
-  updateAgentConfig(config: Partial<Pick<AgentConfig, 'model' | 'modelProvider' | 'maxIterations'>>) {
+  updateAgentConfig(config: Partial<Pick<AgentConfig, 'model' | 'modelProvider' | 'reasoningEffort' | 'maxIterations'>>) {
     this.agentConfig = {
       ...this.agentConfig,
       ...config,

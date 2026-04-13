@@ -14,9 +14,11 @@ import type { TokenUsage } from '@/agent/types';
 import { logger } from '@/utils';
 import { classifyError, isNonRetryableError } from '@/utils/errors';
 import { resolveProvider, getProviderById } from '@/providers';
+import { callCodexPrompt, callCodexWithMessages } from './codex-oauth.js';
+import type { ReasoningEffortId } from '@/utils/model';
 
-export const DEFAULT_PROVIDER = 'openai';
-export const DEFAULT_MODEL = 'gpt-5.4';
+export const DEFAULT_PROVIDER = 'openai-codex';
+export const DEFAULT_MODEL = 'openai-codex:gpt-5.4';
 
 /**
  * Gets the fast model variant for the given provider.
@@ -144,6 +146,7 @@ interface CallLlmOptions {
   systemPrompt?: string;
   outputSchema?: z.ZodType<unknown>;
   tools?: StructuredToolInterface[];
+  reasoningEffort?: ReasoningEffortId | string;
   signal?: AbortSignal;
 }
 
@@ -201,8 +204,20 @@ function buildAnthropicMessages(systemPrompt: string, userPrompt: string) {
 }
 
 export async function callLlm(prompt: string, options: CallLlmOptions = {}): Promise<LlmResult> {
-  const { model = DEFAULT_MODEL, systemPrompt, outputSchema, tools, signal } = options;
+  const { model = DEFAULT_MODEL, systemPrompt, outputSchema, tools, reasoningEffort, signal } = options;
   const finalSystemPrompt = systemPrompt || DEFAULT_SYSTEM_PROMPT;
+  const provider = resolveProvider(model);
+
+  if (provider.id === 'openai-codex') {
+    return callCodexPrompt(prompt, {
+      model,
+      systemPrompt: finalSystemPrompt,
+      outputSchema,
+      tools,
+      reasoningEffort,
+      signal,
+    }) as Promise<LlmResult>;
+  }
 
   const llm = getChatModel(model, false);
 
@@ -216,7 +231,6 @@ export async function callLlm(prompt: string, options: CallLlmOptions = {}): Pro
   }
 
   const invokeOpts = signal ? { signal } : undefined;
-  const provider = resolveProvider(model);
   let result;
 
   if (provider.id === 'anthropic') {
@@ -276,6 +290,7 @@ function annotateSystemMessageForCaching(messages: BaseMessage[]): BaseMessage[]
 interface CallLlmWithMessagesOptions {
   model?: string;
   tools?: StructuredToolInterface[];
+  reasoningEffort?: ReasoningEffortId | string;
   signal?: AbortSignal;
 }
 
@@ -294,7 +309,16 @@ export async function callLlmWithMessages(
   messages: BaseMessage[],
   options: CallLlmWithMessagesOptions = {},
 ): Promise<LlmResult> {
-  const { model = DEFAULT_MODEL, tools, signal } = options;
+  const { model = DEFAULT_MODEL, tools, reasoningEffort, signal } = options;
+  const provider = resolveProvider(model);
+
+  if (provider.id === 'openai-codex') {
+    const result = await withRetry(
+      () => callCodexWithMessages({ model, messages, tools, reasoningEffort, signal }),
+      provider.displayName,
+    );
+    return { response: result.message, usage: result.usage };
+  }
 
   const llm = getChatModel(model, false);
 
@@ -306,8 +330,6 @@ export async function callLlmWithMessages(
   }
 
   const invokeOpts = signal ? { signal } : undefined;
-  const provider = resolveProvider(model);
-
   // For Anthropic: annotate SystemMessage with cache_control for prompt caching
   const finalMessages = provider.id === 'anthropic'
     ? annotateSystemMessageForCaching(messages)
@@ -338,6 +360,13 @@ export async function* streamLlmWithMessages(
   options: CallLlmWithMessagesOptions = {},
 ): AsyncGenerator<AIMessageChunk, void> {
   const { model = DEFAULT_MODEL, tools, signal } = options;
+  const provider = resolveProvider(model);
+
+  if (provider.id === 'openai-codex') {
+    // The Codex backend is consumed through the blocking Responses adapter so
+    // tool calls are returned as complete LangChain AIMessage objects.
+    throw new Error('Codex OAuth streaming is handled by blocking fallback');
+  }
 
   const llm = getChatModel(model, true);
 
@@ -349,8 +378,6 @@ export async function* streamLlmWithMessages(
   }
 
   const invokeOpts = signal ? { signal } : undefined;
-  const provider = resolveProvider(model);
-
   const finalMessages = provider.id === 'anthropic'
     ? annotateSystemMessageForCaching(messages)
     : messages;
